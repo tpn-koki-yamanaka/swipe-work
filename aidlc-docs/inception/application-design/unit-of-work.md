@@ -1,0 +1,287 @@
+# SwipeWork — ユニット・オブ・ワーク定義
+
+**作成日**: 2026-05-07  
+**バージョン**: 3.0（サブユニット構成・再配分最適化）  
+**フェーズ**: INCEPTION - Units Generation
+
+---
+
+## ユニット構成サマリー（全18ユニット）
+
+| ユニットID | ユニット名 | フェーズ | 主要コンポーネント |
+|---|---|---|---|
+| UNIT-01 | Foundation & Infrastructure | Phase 1 | Terraform, 共有型定義, 全AWSリソース |
+| UNIT-02A | Auth Core | Phase 2 / Backend Track | BE-01, router, middleware, handler |
+| UNIT-02B | Messaging Integration | Phase 2 / Backend Track | BE-05, BE-06, SV-01, AD-01 |
+| UNIT-02C | Swipe & Task API | Phase 2 / Backend Track | BE-02, BE-03, SV-02 |
+| UNIT-02D | Assignment & AI Orchestration | Phase 2 / Backend Track | BE-04, SV-03, SV-04, SV-05, AD-02 |
+| UNIT-02E | Analytics API | Phase 2 / Backend Track | BE-07, BE-08, SV-07, SV-08 |
+| UNIT-02F | Operation Logs API | Phase 2 / Backend Track | BE-09, SV-06 |
+| UNIT-03A | Slack Ingestion Worker | Phase 2 / AI Track | AI-05 SlackIngestionWorker |
+| UNIT-03B | Task Analysis Worker | Phase 2 / AI Track | AI-01 TaskAnalysisWorker |
+| UNIT-03C | Priority Scorer Worker | Phase 2 / AI Track | AI-02 PriorityScorerWorker |
+| UNIT-03D | Task Executor + Step Functions | Phase 2 / AI Track | AI-03 AITaskExecutorWorker, Step Fn実装 |
+| UNIT-03E | Automation Proposal Worker | Phase 2 / AI Track | AI-04 AutomationProposalWorker |
+| UNIT-04A | Auth & Integration UI | Phase 2 / Frontend Track | FE-01, FE-07 |
+| UNIT-04B | Swipe Core UI | Phase 2 / Frontend Track | FE-02, FE-03, FE-04 |
+| UNIT-04C | Assignment & Delegation UI | Phase 2 / Frontend Track | FE-05, FE-06 |
+| UNIT-04D | Analytics UI | Phase 2 / Frontend Track | FE-08, FE-09 |
+| UNIT-04E | Task Manager UI | Phase 2 / Frontend Track | FE-10 |
+| UNIT-05 | Browser Extension | Phase 3 | EX-01, EX-02, EX-03 |
+
+---
+
+## 開発フェーズと並行構成
+
+```
+Phase 1（先行必須・1ユニット）
+┌─────────────────────────────────────────────────────────────────┐
+│ UNIT-01: Foundation & Infrastructure                             │
+└─────────────────────────────────────────────────────────────────┘
+                              │
+                              ▼
+Phase 2（3トラック並行・16ユニット）
+┌──────────────────┐  ┌──────────────────┐  ┌──────────────────┐
+│ Backend Track    │  │ AI Workers Track  │  │ Frontend Track   │
+│                  │  │                   │  │                  │
+│ 02A Auth Core    │  │ 03A Ingestion      │  │ 04A Auth+Settings│
+│ ↓（先行推奨）    │  │ 03B Task Analysis  │  │ 04B Swipe Core   │
+│ 02B Messaging    │  │ 03C Priority Scorer│  │ 04C Assignment   │
+│ 02C Swipe&Task   │  │ 03D Executor+StepFn│  │ 04D Analytics    │
+│ 02D Assignment   │  │ 03E Automation     │  │ 04E TaskManager  │
+│ 02E Analytics    │  │                   │  │                  │
+│ 02F OpLogs       │  │ ← 全5ユニット独立 →│  │ ← 全5ユニット独立│
+└──────────────────┘  └──────────────────┘  └──────────────────┘
+                              │
+                              ▼
+Phase 3（後続・1ユニット）
+┌─────────────────────────────────────────────────────────────────┐
+│ UNIT-05: Browser Extension                                       │
+└─────────────────────────────────────────────────────────────────┘
+```
+
+**再配分のしかた**: Phase 2で遅延が出た場合、他トラックの担当者がサブユニット単位でPickupできる。各サブユニットは独立しているためコンフリクトが最小。
+
+---
+
+## コード構成（ディレクトリ設計）
+
+```
+/
+├── src/
+│   ├── shared/                 ← UNIT-01（全ユニット参照）
+│   │   └── types/
+│   │       ├── task.ts
+│   │       ├── assignment.ts
+│   │       ├── session.ts
+│   │       ├── timeline.ts
+│   │       └── index.ts
+│   │
+│   ├── backend/                ← UNIT-02A〜02F（同一コードベース、機能別追加）
+│   │   ├── controllers/
+│   │   │   ├── AuthController.ts           ← 02A
+│   │   │   ├── TaskController.ts           ← 02C
+│   │   │   ├── SwipeSessionController.ts   ← 02C
+│   │   │   ├── AssignmentController.ts     ← 02D
+│   │   │   ├── IntegrationController.ts    ← 02B
+│   │   │   ├── WebhookController.ts        ← 02B
+│   │   │   ├── TimelineController.ts       ← 02E
+│   │   │   ├── DashboardController.ts      ← 02E
+│   │   │   └── OperationLogController.ts   ← 02F
+│   │   ├── services/
+│   │   │   ├── TaskIngestionService.ts     ← 02B
+│   │   │   ├── SwipeSessionService.ts      ← 02C
+│   │   │   ├── AssignmentRecommendationService.ts ← 02D
+│   │   │   ├── AIExecutionOrchestrator.ts  ← 02D
+│   │   │   ├── DelegationService.ts        ← 02D
+│   │   │   ├── AutomationLearningService.ts← 02F
+│   │   │   ├── TimelineService.ts          ← 02E
+│   │   │   └── DashboardMetricsService.ts  ← 02E
+│   │   ├── adapters/
+│   │   │   ├── MessagingPlatformAdapter.ts ← 02B
+│   │   │   └── BedrockAdapter.ts           ← 02D
+│   │   ├── router.ts                       ← 02A（初期化）、以降各02xが追加
+│   │   ├── handler.ts                      ← 02A
+│   │   └── package.json
+│   │
+│   ├── workers/                ← UNIT-03A〜03E（各Lambdaが独立）
+│   │   ├── slack-ingestion/    ← 03A
+│   │   ├── task-analysis/      ← 03B
+│   │   ├── priority-scorer/    ← 03C
+│   │   ├── task-executor/      ← 03D
+│   │   └── automation-proposal/← 03E
+│   │
+│   ├── frontend/               ← UNIT-04A〜04E（同一コードベース、画面別追加）
+│   │   ├── src/
+│   │   │   ├── pages/
+│   │   │   │   ├── AuthPage.tsx                    ← 04A
+│   │   │   │   ├── IntegrationSettingsPage.tsx     ← 04A
+│   │   │   │   ├── SwipeSessionPage.tsx            ← 04B
+│   │   │   │   ├── TimelinePage.tsx                ← 04D
+│   │   │   │   ├── DashboardPage.tsx               ← 04D
+│   │   │   │   └── TaskManagerPage.tsx             ← 04E
+│   │   │   ├── components/
+│   │   │   │   ├── TaskCardComponent.tsx           ← 04B
+│   │   │   │   ├── TaskDetailModal.tsx             ← 04B
+│   │   │   │   ├── AssignmentSelectorModal.tsx     ← 04C
+│   │   │   │   └── DelegationPreviewModal.tsx      ← 04C
+│   │   │   ├── api/            ← APIクライアント + MSW Mockハンドラー
+│   │   │   └── hooks/
+│   │   └── package.json
+│   │
+│   └── extension/              ← UNIT-05
+│       ├── content-script.ts
+│       ├── background.ts
+│       ├── popup/Popup.tsx
+│       └── manifest.json
+│
+├── infrastructure/             ← UNIT-01（Terraform + Terragrunt）
+│   ├── modules/
+│   └── environments/dev/
+│
+└── tsconfig.base.json
+```
+
+---
+
+## 各ユニット定義
+
+### UNIT-01: Foundation & Infrastructure
+**責務**: 全AWSリソース・共有型定義の初期化  
+**完了条件**: dev環境の全DynamoDBテーブル・API Gateway・Cognito・SQS・SNS・Step Fn・IAMロールがプロビジョニング済み。`src/shared/types/`が定義済み。
+
+---
+
+### UNIT-02A: Auth Core
+**責務**: 認証エントリーポイント・ミドルウェア・ルーター初期化  
+**含むコンポーネント**: BE-01 AuthController, Lambdaルーター/handler, Cognito JWT検証ミドルウェア  
+**完了条件**: `/auth/register`, `/auth/login`, `/auth/logout`が動作。JWTで認証済みエンドポイントへのアクセス制御が機能する。  
+**注記**: 他の02x系サブユニットが追加するルートの受け皿（router.ts）を確立する。
+
+---
+
+### UNIT-02B: Messaging Integration
+**責務**: Slack OAuth・Webhook受信・タスク取り込みサービス  
+**含むコンポーネント**: BE-05 IntegrationController, BE-06 WebhookController, SV-01 TaskIngestionService, AD-01 MessagingPlatformAdapter  
+**完了条件**: Slack OAuthフローが完結。Webhookが即時200 OKを返し、SQSにイベントを投入できる。KMSでBot Tokenを暗号化保存できる。  
+**依存**: UNIT-02A（router/middleware）
+
+---
+
+### UNIT-02C: Swipe & Task API
+**責務**: タスクCRUD・スワイプセッション管理  
+**含むコンポーネント**: BE-02 TaskController, BE-03 SwipeSessionController, SV-02 SwipeSessionService  
+**完了条件**: タスク一覧取得・作成・削除、セッション作成、スワイプ記録のAPIが動作する。  
+**依存**: UNIT-02A（router/middleware）
+
+---
+
+### UNIT-02D: Assignment & AI Orchestration
+**責務**: 担当アサイン・AI推奨・Step Functions起動・Slack依頼送信  
+**含むコンポーネント**: BE-04 AssignmentController, SV-03 AssignmentRecommendationService, SV-04 AIExecutionOrchestrator, SV-05 DelegationService, AD-02 BedrockAdapter  
+**完了条件**: アサイン作成・推奨取得APIが動作。Step Functionsが起動できる。BedrockAdapter経由でClaude呼び出しが成功する。  
+**依存**: UNIT-02A, UNIT-02C（タスク・セッション型）
+
+---
+
+### UNIT-02E: Analytics API
+**責務**: タイムライン・ダッシュボード統計  
+**含むコンポーネント**: BE-07 TimelineController, BE-08 DashboardController, SV-07 TimelineService, SV-08 DashboardMetricsService  
+**完了条件**: `/timeline`, `/dashboard`が正しい集計値を返す。DynamoDB TTL設定（swipework_timeline_events）が有効。  
+**依存**: UNIT-02A（router/middleware）
+
+---
+
+### UNIT-02F: Operation Logs API
+**責務**: ブラウザ操作ログ受信・自動化学習サービス  
+**含むコンポーネント**: BE-09 OperationLogController, SV-06 AutomationLearningService  
+**完了条件**: `POST /operation-logs`がJWT認証付きで動作。パターンカウントがDynamoDBに保存される。  
+**依存**: UNIT-02A（router/middleware）
+
+---
+
+### UNIT-03A: Slack Ingestion Worker
+**責務**: SQSからSlackイベントを取得しSV-01.ingestSlackEventを呼び出す  
+**含むコンポーネント**: AI-05 SlackIngestionWorker（`src/workers/slack-ingestion/handler.ts`）  
+**完了条件**: SQSメッセージを受信してタスクがDynamoDBに登録される。  
+**依存**: UNIT-01のみ（SQS, IAM, DynamoDB）
+
+---
+
+### UNIT-03B: Task Analysis Worker
+**責務**: Bedrockでタスク内容を分析し要約・分類を生成  
+**含むコンポーネント**: AI-01 TaskAnalysisWorker（`src/workers/task-analysis/handler.ts`）  
+**完了条件**: Step Functions Inputを受け取り、Bedrockを呼び出してsummary/suggestedActionを返す。  
+**依存**: UNIT-01のみ（IAM, Bedrock）
+
+---
+
+### UNIT-03C: Priority Scorer Worker
+**責務**: タスクの優先度スコア（0〜100）を算出  
+**含むコンポーネント**: AI-02 PriorityScorerWorker（`src/workers/priority-scorer/handler.ts`）  
+**完了条件**: Step Functions Inputを受け取り、Bedrockを呼び出してscoreを返す。  
+**依存**: UNIT-01のみ
+
+---
+
+### UNIT-03D: Task Executor + Step Functions
+**責務**: Slackメッセージ送信（AI実作業）とStep Functionsステートマシンの完全実装  
+**含むコンポーネント**: AI-03 AITaskExecutorWorker（`src/workers/task-executor/handler.ts`）, Step Functions state machine実装  
+**完了条件**: Step Functionsが全ステート（TaskContextFetch→ApprovalCheck→ExecuteTask→RecordResult→SendNotification）を正しく遷移する。Slackへのメッセージ送信が成功する。  
+**依存**: UNIT-01のみ（Step Fn, IAM, Bedrock, Slack API）
+
+---
+
+### UNIT-03E: Automation Proposal Worker
+**責務**: EventBridgeから起動し、操作パターン分析・提案カード生成  
+**含むコンポーネント**: AI-04 AutomationProposalWorker（`src/workers/automation-proposal/handler.ts`）  
+**完了条件**: EventBridgeトリガーで起動し、閾値到達パターンに対してBedrockで提案文を生成してswipework_tasksに登録する。  
+**依存**: UNIT-01のみ
+
+---
+
+### UNIT-04A: Auth & Integration UI
+**責務**: ログイン画面・Slack連携設定画面  
+**含むコンポーネント**: FE-01 AuthPage, FE-07 IntegrationSettingsPage  
+**完了条件**: ログイン・新規登録フォームが動作。JWT取得後にLocalStorageに保存。Slack OAuth画面へのリダイレクトが機能。  
+**注記**: 他の04x系サブユニットが共有するAPIクライアント・認証状態管理を確立する先行ユニット（推奨）。
+
+---
+
+### UNIT-04B: Swipe Core UI
+**責務**: スワイプセッションのメイン画面・カード表示  
+**含むコンポーネント**: FE-02 SwipeSessionPage, FE-03 TaskCardComponent, FE-04 TaskDetailModal  
+**完了条件**: タスクカードのスタック表示、左右スワイプジェスチャー、詳細モーダルがMSW Mock上で動作。  
+**依存**: UNIT-01（型定義）、UNIT-04Aと並行可能（MSWで代替）
+
+---
+
+### UNIT-04C: Assignment & Delegation UI
+**責務**: アサイン選択モーダル・他者依頼文プレビュー  
+**含むコンポーネント**: FE-05 AssignmentSelectorModal, FE-06 DelegationPreviewModal  
+**完了条件**: AI/手動/他者の3択が表示される。AI推奨がハイライト。依頼文プレビュー・編集・Slack送信がMSW Mock上で動作。  
+**依存**: UNIT-01（型定義）、UNIT-04Aと並行可能（MSWで代替）
+
+---
+
+### UNIT-04D: Analytics UI
+**責務**: タイムライン・ダッシュボード画面  
+**含むコンポーネント**: FE-08 TimelinePage, FE-09 DashboardPage  
+**完了条件**: タイムラインの縦スクロール表示、ダッシュボードのAI代行率・件数がMSW Mock上で動作。  
+**依存**: UNIT-01（型定義）、UNIT-04Aと並行可能（MSWで代替）
+
+---
+
+### UNIT-04E: Task Manager UI
+**責務**: 手動タスク追加・削除画面  
+**含むコンポーネント**: FE-10 TaskManagerPage  
+**完了条件**: タスク一覧表示、追加フォーム、長押し削除がMSW Mock上で動作。  
+**依存**: UNIT-01（型定義）、UNIT-04Aと並行可能（MSWで代替）
+
+---
+
+### UNIT-05: Browser Extension
+**責務**: Chrome MV3拡張機能の全実装  
+**含むコンポーネント**: EX-01 ContentScript, EX-02 BackgroundServiceWorker, EX-03 ExtensionPopup  
+**完了条件**: 拡張インストール後、PC操作ログがBE-09（UNIT-02F実装済み）経由でDynamoDBに記録される。  
+**依存**: UNIT-01, UNIT-02F（BE-09エンドポイント）
