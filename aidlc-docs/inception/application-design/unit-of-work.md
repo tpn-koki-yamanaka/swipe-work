@@ -1,12 +1,13 @@
 # SwipeWork — ユニット・オブ・ワーク定義
 
 **作成日**: 2026-05-07  
-**バージョン**: 3.0（サブユニット構成・再配分最適化）  
+**更新日**: 2026-05-08（v5.1対応）  
+**バージョン**: 4.0（v5.1対応: UNIT-03E Phase2除外・コンポーネント更新）  
 **フェーズ**: INCEPTION - Units Generation
 
 ---
 
-## ユニット構成サマリー（全18ユニット）
+## ユニット構成サマリー（MVP: 17ユニット）
 
 | ユニットID | ユニット名 | フェーズ | 主要コンポーネント |
 |---|---|---|---|
@@ -21,7 +22,7 @@
 | UNIT-03B | Task Analysis Worker | Phase 2 / AI Track | AI-01 TaskAnalysisWorker |
 | UNIT-03C | Priority Scorer Worker | Phase 2 / AI Track | AI-02 PriorityScorerWorker |
 | UNIT-03D | Task Executor + Step Functions | Phase 2 / AI Track | AI-03 AITaskExecutorWorker, Step Fn実装 |
-| UNIT-03E | Automation Proposal Worker | Phase 2 / AI Track | AI-04 AutomationProposalWorker |
+| UNIT-03E | Automation Proposal Worker | **Phase 2 / MVP外** | AI-04 AutomationProposalWorker |
 | UNIT-04A | Auth & Integration UI | Phase 2 / Frontend Track | FE-01, FE-07 |
 | UNIT-04B | Swipe Core UI | Phase 2 / Frontend Track | FE-02, FE-03, FE-04 |
 | UNIT-04C | Assignment & Delegation UI | Phase 2 / Frontend Track | FE-05, FE-06 |
@@ -48,9 +49,9 @@ Phase 2（3トラック並行・16ユニット）
 │ ↓（先行推奨）    │  │ 03B Task Analysis  │  │ 04B Swipe Core   │
 │ 02B Messaging    │  │ 03C Priority Scorer│  │ 04C Assignment   │
 │ 02C Swipe&Task   │  │ 03D Executor+StepFn│  │ 04D Analytics    │
-│ 02D Assignment   │  │ 03E Automation     │  │ 04E TaskManager  │
+│ 02D Assignment   │  │ 03E[Phase2/MVP外] │  │ 04E TaskManager  │
 │ 02E Analytics    │  │                   │  │                  │
-│ 02F OpLogs       │  │ ← 全5ユニット独立 →│  │ ← 全5ユニット独立│
+│ 02F OpLogs       │  │ ← MVP:4ユニット   │  │ ← 全5ユニット独立│
 └──────────────────┘  └──────────────────┘  └──────────────────┘
                               │
                               ▼
@@ -117,12 +118,13 @@ Phase 3（後続・1ユニット）
 │   │   │   │   ├── AuthPage.tsx                    ← 04A
 │   │   │   │   ├── IntegrationSettingsPage.tsx     ← 04A
 │   │   │   │   ├── SwipeSessionPage.tsx            ← 04B
-│   │   │   │   ├── TimelinePage.tsx                ← 04D
+│   │   │   │   ├── NodeGraphPage.tsx               ← 04D
 │   │   │   │   ├── DashboardPage.tsx               ← 04D
 │   │   │   │   └── TaskManagerPage.tsx             ← 04E
 │   │   │   ├── components/
 │   │   │   │   ├── TaskCardComponent.tsx           ← 04B
-│   │   │   │   ├── TaskDetailModal.tsx             ← 04B
+│   │   │   │   ├── QuestionCardCarousel.tsx        ← 04B
+│   │   │   │   ├── SummaryScreen.tsx               ← 04B
 │   │   │   │   ├── AssignmentSelectorModal.tsx     ← 04C
 │   │   │   │   └── DelegationPreviewModal.tsx      ← 04C
 │   │   │   ├── api/            ← APIクライアント + MSW Mockハンドラー
@@ -163,7 +165,7 @@ Phase 3（後続・1ユニット）
 ### UNIT-02B: Messaging Integration
 **責務**: Slack OAuth・Webhook受信・タスク取り込みサービス  
 **含むコンポーネント**: BE-05 IntegrationController, BE-06 WebhookController, SV-01 TaskIngestionService, AD-01 MessagingPlatformAdapter  
-**完了条件**: Slack OAuthフローが完結。Webhookが即時200 OKを返し、SQSにイベントを投入できる。KMSでBot Tokenを暗号化保存できる。  
+**完了条件**: Slack OAuthフローが完結。Webhookが即時200 OKを返し、SQSにイベントを投入できる。KMSでBot Tokenを暗号化保存できる。Slackスレッド返信検知（US-12対応）が機能する。監視チャンネル定義（US-14）が保存される。  
 **依存**: UNIT-02A（router/middleware）
 
 ---
@@ -171,7 +173,7 @@ Phase 3（後続・1ユニット）
 ### UNIT-02C: Swipe & Task API
 **責務**: タスクCRUD・スワイプセッション管理  
 **含むコンポーネント**: BE-02 TaskController, BE-03 SwipeSessionController, SV-02 SwipeSessionService  
-**完了条件**: タスク一覧取得・作成・削除、セッション作成、スワイプ記録のAPIが動作する。  
+**完了条件**: タスク一覧取得・作成（source:'manual'対応）・削除、セッション作成、スワイプ記録のAPIが動作する。questions[]フィールドの保存・取得（US-01/US-02 v5.1対応）が機能する。  
 **依存**: UNIT-02A（router/middleware）
 
 ---
@@ -203,7 +205,7 @@ Phase 3（後続・1ユニット）
 ### UNIT-03A: Slack Ingestion Worker
 **責務**: SQSからSlackイベントを取得しSV-01.ingestSlackEventを呼び出す  
 **含むコンポーネント**: AI-05 SlackIngestionWorker（`src/workers/slack-ingestion/handler.ts`）  
-**完了条件**: SQSメッセージを受信してタスクがDynamoDBに登録される。  
+**完了条件**: SQSメッセージを受信してタスクがDynamoDBに登録される。Slackスレッド返信イベント（message.reply）を検知し、返信由来タスクを登録できる（US-12対応）。  
 **依存**: UNIT-01のみ（SQS, IAM, DynamoDB）
 
 ---
@@ -232,11 +234,12 @@ Phase 3（後続・1ユニット）
 
 ---
 
-### UNIT-03E: Automation Proposal Worker
+### UNIT-03E: Automation Proposal Worker 【Phase 2 / MVP外】
 **責務**: EventBridgeから起動し、操作パターン分析・提案カード生成  
 **含むコンポーネント**: AI-04 AutomationProposalWorker（`src/workers/automation-proposal/handler.ts`）  
 **完了条件**: EventBridgeトリガーで起動し、閾値到達パターンに対してBedrockで提案文を生成してswipework_tasksに登録する。  
 **依存**: UNIT-01のみ
+**注記**: **MVP除外**。US-05はMVPでは手動トリガー（「作業開始」ボタン）のみ。自動化提案（EventBridge夜間バッチ）はPhase 2実装予定。
 
 ---
 
@@ -249,9 +252,9 @@ Phase 3（後続・1ユニット）
 ---
 
 ### UNIT-04B: Swipe Core UI
-**責務**: スワイプセッションのメイン画面・カード表示  
-**含むコンポーネント**: FE-02 SwipeSessionPage, FE-03 TaskCardComponent, FE-04 TaskDetailModal  
-**完了条件**: タスクカードのスタック表示、左右スワイプジェスチャー、詳細モーダルがMSW Mock上で動作。  
+**責務**: スワイプセッションのメイン画面・カード表示・質問カード・サマリー  
+**含むコンポーネント**: FE-02 SwipeSessionPage, FE-03 TaskCardComponent, FE-04 QuestionCardCarousel, FE-11 SummaryScreen  
+**完了条件**: タスクカードのスタック表示、左右スワイプジェスチャー、質問カードカルーセル・サマリー画面がMSW Mock上で動作。  
 **依存**: UNIT-01（型定義）、UNIT-04Aと並行可能（MSWで代替）
 
 ---
@@ -265,9 +268,9 @@ Phase 3（後続・1ユニット）
 ---
 
 ### UNIT-04D: Analytics UI
-**責務**: タイムライン・ダッシュボード画面  
-**含むコンポーネント**: FE-08 TimelinePage, FE-09 DashboardPage  
-**完了条件**: タイムラインの縦スクロール表示、ダッシュボードのAI代行率・件数がMSW Mock上で動作。  
+**責務**: ノード図・ダッシュボード画面  
+**含むコンポーネント**: FE-08 NodeGraphPage, FE-09 DashboardPage  
+**完了条件**: ノード図表示、ダッシュボードのAI代行率・件数がMSW Mock上で動作。  
 **依存**: UNIT-01（型定義）、UNIT-04Aと並行可能（MSWで代替）
 
 ---

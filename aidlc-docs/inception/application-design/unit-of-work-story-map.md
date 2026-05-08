@@ -1,7 +1,8 @@
 # SwipeWork — ユニット・ストーリーマップ
 
 **作成日**: 2026-05-07  
-**バージョン**: 3.0（サブユニット構成）
+**更新日**: 2026-05-08（v5.1対応）  
+**バージョン**: 4.0（UNIT-03E Phase2除外・コンポーネント更新）
 
 ---
 
@@ -13,14 +14,14 @@
 | US-14 | Slack連携設定 | UNIT-02B | — | UNIT-04A |
 | US-12 | Slack返信フォローアップ | UNIT-02B | UNIT-03A | — |
 | US-01 | スワイプセッション開始・仕分け | UNIT-02C | UNIT-03B, 03C | UNIT-04B |
-| US-02 | タスクカード詳細確認 | UNIT-02C | — | UNIT-04B |
+| US-02 | 意思決定ログ確認 | UNIT-02C | — | UNIT-04B |
 | US-03 | 担当アサイン選択 | UNIT-02D | UNIT-03B, 03C | UNIT-04C |
 | US-04 | AI担当タスク実行 | UNIT-02D | UNIT-03D | UNIT-04C |
 | US-06 | 他者へのSlack依頼 | UNIT-02D | — | UNIT-04C |
 | US-07 | 意思決定タイムライン | UNIT-02E | — | UNIT-04D |
 | US-08 | 貢献度ダッシュボード | UNIT-02E | — | UNIT-04D |
 | US-13 | 手動タスク管理 | UNIT-02C | — | UNIT-04E |
-| US-05 | 自動化学習・提案 | UNIT-02F | UNIT-03E | UNIT-05 |
+| US-05 | 自動化学習・提案（MVP:手動トリガーのみ） | UNIT-02F | **UNIT-03E【Phase2/MVP外】** | UNIT-05 |
 | US-11 | ブラウザ拡張機能インストール | UNIT-02F | — | UNIT-05 |
 | US-10 | Gmail連携設定 | **Phase 2 / MVP外** | — | — |
 
@@ -112,10 +113,10 @@
 
 ---
 
-### UNIT-03E: Automation Proposal Worker
+### UNIT-03E: Automation Proposal Worker 【Phase 2 / MVP外】
 | ストーリー | 実装内容 |
 |---|---|
-| US-05（AI部分） | AI-04: EventBridgeバッチ、閾値到達パターンの提案カード生成 |
+| US-05（AI部分） | AI-04: EventBridgeバッチ、閾値到達パターンの提案カード生成。**MVP除外**—MVPではUS-05は手動トリガー（「作業開始」／「完了」ボタン）のみ実装。 |
 
 ---
 
@@ -132,7 +133,8 @@
 |---|---|
 | US-01（Frontend部分） | FE-02 SwipeSessionPage（スワイプジェスチャー・カードスタック・完了メッセージ） |
 | US-01, 02（Frontend部分） | FE-03 TaskCardComponent（カード表示・優先度インジケーター） |
-| US-02（Frontend部分） | FE-04 TaskDetailModal（AI要約・Slackリンク表示） |
+| US-01, 02（Frontend部分） | FE-04 QuestionCardCarousel（1問ずつYES/NOスワイプ・採用タグ蓄積） |
+| US-01, 02, 03（Frontend部分） | FE-11 SummaryScreen（採用タグ一覧・EXECUTEボタン・アサイン選択） |
 
 ---
 
@@ -147,7 +149,7 @@
 ### UNIT-04D: Analytics UI
 | ストーリー | 実装内容 |
 |---|---|
-| US-07（Frontend部分） | FE-08 TimelinePage（縦スクロールタイムライン・3ヶ月分） |
+| US-07（Frontend部分） | FE-08 NodeGraphPage（グラフィカルノード図・3ヶ月分） |
 | US-08（Frontend部分） | FE-09 DashboardPage（AI代行率・件数内訳） |
 
 ---

@@ -1,7 +1,8 @@
 # SwipeWork — アプリケーション設計（統合版）
 
 **作成日**: 2026-05-07  
-**バージョン**: 1.0  
+**更新日**: 2026-05-08（v5.1対応）  
+**バージョン**: 2.0  
 **フェーズ**: INCEPTION - Application Design
 
 ---
@@ -81,13 +82,14 @@ SwipeWorkは以下の6レイヤーで構成されるサーバーレスアーキ�
 | FE-01 | AuthPage | 認証UI（新規登録・ログイン） | US-09 |
 | FE-02 | SwipeSessionPage | スワイプ仕分けメイン画面 | US-01 |
 | FE-03 | TaskCardComponent | 個別タスクカード表示 | US-01, US-02 |
-| FE-04 | TaskDetailModal | タスク詳細（AI要約・元メッセージリンク） | US-02 |
+| FE-04 | QuestionCardCarousel | 質問カード（1問ずつYES/NOスワイプ） | US-01, US-02 |
 | FE-05 | AssignmentSelectorModal | AI/手動/他者のアサイン選択 | US-03 |
 | FE-06 | DelegationPreviewModal | 他者依頼文プレビュー・編集・送信 | US-06 |
 | FE-07 | IntegrationSettingsPage | Slack連携設定・拡張機能誘導 | US-14, US-11 |
-| FE-08 | TimelinePage | 意思決定タイムライン表示 | US-07 |
+| FE-08 | NodeGraphPage | 意思決定ノード図表示 | US-07 |
 | FE-09 | DashboardPage | 貢献度ダッシュボード | US-08 |
 | FE-10 | TaskManagerPage | 手動タスク追加・削除 | US-13 |
+| FE-11 | SummaryScreen | 採用タグ確認・EXECUTE・アサイン選択 | US-01, US-02, US-03 |
 
 ### LAYER 2: バックエンド API（Monolithic Lambda / TypeScript）
 
@@ -193,7 +195,7 @@ AIがタスクを代行実行するワークフロー。高重要度タスクは
 [ExecuteTask] → [RecordResult] → [SendNotification] → [End]
 ```
 
-**エラーハンドリング**: 最大2回リトライ（指数バックオフ）→ FAILED後翌日再生成
+**エラーハンドリング**: 最大2回リトライ（指数バックオフ）→ FAILED後即時タスクキューに再追加
 
 ### SERVICE-04: Automation Learning Service（EventBridge夜間バッチ）
 
@@ -256,6 +258,7 @@ interface Task {
   taskId: string; userId: string; title: string; summary: string;
   source: TaskSource; sourceMetadata?: SlackMessageMetadata;
   status: TaskStatus; priorityScore: number; createdAt: string;
+  questions?: Question[];  // v5.1: 質問カード用
 }
 
 interface TaskCard {
@@ -277,7 +280,9 @@ interface TaskCard {
 | BE-06 WebhookController | AD-01 SlackAdapter（署名検証）, SQS |
 | SV-04 AIExecutionOrchestrator | Step Functions, swipework_assignments |
 | SV-05 DelegationService | AD-01 SlackAdapter, AD-02 BedrockAdapter |
-| AI-03 AITaskExecutorWorker | AD-01, AD-03 GoogleCalendar, AD-04 GoogleDocs |
+| AI-03 AITaskExecutorWorker | AD-01 SlackAdapter（MVP）, AD-03 GoogleCalendar【Phase 2】, AD-04 GoogleDocs【Phase 2】 |
+| FE-04 QuestionCardCarousel | BE-03 SwipeSessionController（質問取得） |
+| FE-11 SummaryScreen | BE-03 SwipeSessionController, FE-05 AssignmentSelectorModal |
 | AI-05 SlackIngestionWorker | SV-01, SQS |
 | EX-02 BackgroundServiceWorker | BE-09 OperationLogController（直接REST） |
 
@@ -306,10 +311,11 @@ interface TaskCard {
 [swipework_tasks (priorityScore更新)] --> [FE-02 SwipeSessionPage]
 ```
 
-### フロー2: 右スワイプ → AI担当 → 実行 → 通知
+### フロー2: タスクタップ → 質問カード → EXECUTE → AI担当 → 実行 → 通知
 
 ```
-[右スワイプ] --> [BE-03] --> [FE-05 AssignmentSelectorModal]
+[タスクタップ] --> [FE-04 QuestionCardCarousel] --> [ALL SET]
+--> [FE-11 SummaryScreen] --> [EXECUTE] --> [FE-05 AssignmentSelectorModal]
 [「AI」選択 POST /assignments] --> [BE-04] --> [SV-04.startExecution]
 --> [Step Functions] --> [ApprovalCheck]
   ├─ 高重要度: [WaitForTaskToken] --> ユーザー承認待ち

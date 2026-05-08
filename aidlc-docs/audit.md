@@ -166,3 +166,35 @@
 **Context**: INCEPTION PHASE - User Stories 見直し・修正（v5.0）
 
 ---
+
+## Workflow Planning — 再実行（v5.1対応）
+**Timestamp**: 2026-05-08T00:30:00Z  
+**User Input**: "いえ、Workflow Planningから再度実施します。ユーザーストーリーを再更新したため、フローやunitを再定義する必要があるためです"  
+**AI Response**: Workflow Planning を再実行。v5.1変更の技術影響を分析（質問カード形式・Summary画面・NodeGraph・UNIT-03E Phase 2除外・Gmail完全除外・US-12/13/14新規追加）。execution-plan.md をv5.1対応に更新（リスクMEDIUM・MVP 17ユニット・シナリオ46件・想定ユニット表刷新）。aidlc-state.md を更新（Application Design/Units Generation を UPDATE REQUIRED に戻す・CurrentStatus を INCEPTION に変更）。次ステップ: Application Design の更新。  
+**Context**: INCEPTION PHASE - Workflow Planning 再実行完了
+
+---
+
+## Application Design — UPDATE REQUIRED 対応（v5.1）
+**Timestamp**: 2026-05-08T01:00:00Z  
+**User Input**: "はい、次に進んでください"  
+**AI Response**: Application Design を v5.1 対応に更新。変更ファイル: components.md（FE-04 TaskDetailModal→QuestionCardCarousel・FE-08 TimelinePage→NodeGraphPage・FE-05 トリガー変更・FE-11 SummaryScreen 追加）、application-design.md（テーブル・フロー2・エラーハンドリング・Task interface questions[]追加）、unit-of-work-story-map.md（04B/04D 更新）、unit-of-work.md（ディレクトリ図・UNIT-04B/04D コンポーネント記述更新）、services.md（SERVICE-03 エラー処理: 翌日再生成→即時再追加）。全5ファイル更新完了。  
+**Context**: INCEPTION PHASE - Application Design UPDATE REQUIRED 完了
+
+---
+
+## Units Generation — UPDATE REQUIRED 対応（v5.1）
+**Timestamp**: 2026-05-08T01:30:00Z  
+**User Input**: "よし、良いです。次に進んでください"  
+**AI Response**: Units Generation を v5.1 対応に更新。unit-of-work.md（ヘッダー全 18→MVP 17ユニット・ユニット構成テーブル・Phase 2図のUNIT-03E MVP外マーク・UNIT-02B スレッド返信検知追加・UNIT-02C questions[]・ source:'manual'追加・UNIT-03A スレッド返信検知追加・UNIT-03E Phase2/MVP外注記追加）、unit-of-work-story-map.md（バージョン更新・US-02タイトル更新・US-05 UNIT-03E Phase2/MVP外マーク・UNIT-03Eセクション名更新）を更新。INCEPTION PHASE完了。  
+**Context**: INCEPTION PHASE - Units Generation UPDATE REQUIRED 完了。INCEPTION全ステージ完了。
+
+---
+
+## 全ファイル矛盾チェック・修正（v5.1 最終整合）
+**Timestamp**: 2026-05-08T02:00:00Z  
+**User Input**: "他に、依存関係やコンポーネントmd、アプリケーションデザイン等変更すべき箇所があるように思います。すべて矛盾なく最新ですか？"  
+**AI Response**: 全ファイル横断チェックを実施し矛盾4件を発見・修正。(1)component-dependency.md: FE-01〜FE-10→FE-11に更新、フロー2を「右スワイプ→AssignmentSelector」から「タップ→QuestionCardCarousel→SummaryScreen→EXECUTE→AssignmentSelector」に修正、AD-03/AD-04にPhase2/MVP外注記追加。(2)unit-of-work-dependency.md: バージョン更新、AI Workers並行数「5ユニット」→「MVP:4ユニット（03E Phase2/MVP外）」に修正、最大並行数テーブル14→13に修正、遅延ガイドの「03A〜03E」→「03A〜03D(MVP)」に修正、EventBridge行にPhase2/MVP外注記追加。(3)application-design.md: AI-03の依存にPhase2注記追加、FE-04/FE-11の依存行追加。  
+**Context**: INCEPTION PHASE - 全ファイル最終整合完了
+
+---

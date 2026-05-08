@@ -1,7 +1,8 @@
 # SwipeWork — ユニット依存関係
 
 **作成日**: 2026-05-07  
-**バージョン**: 3.0（サブユニット構成）
+**更新日**: 2026-05-08（v5.1対応）  
+**バージョン**: 4.0（UNIT-03E Phase2除外・並行数修正）
 
 ---
 
@@ -59,7 +60,7 @@ UNIT-01（Foundation）
 | **03D** | ✅ | — | — | — | — | — |
 | **03E** | ✅ | — | — | — | — | — |
 
-> AI Workerは各々独立したLambda関数のため、全て UNIT-01 のみに依存。5ユニット完全並行可能。
+> AI Workerは各々独立したLambda関数のため、全て UNIT-01 のみに依存。0㨃A〜03D（MVP）は4ユニット完全並行可能　2E-03EはPhase 2/MVP外。
 
 ### Frontend Track 内依存
 
@@ -89,8 +90,8 @@ UNIT-01（Foundation）
 | フェーズ | 並行実行可能なユニット数 | 備考 |
 |---|---|---|
 | Phase 1 | 1 | UNIT-01のみ |
-| Phase 2 | **最大14** | 02B/C/E/F + 全03x5 + 全04x5（02A, 04A先行後） |
-| Phase 2（02A/04A後） | **14** | 02B, 02C, 02E, 02F, 03A〜03E, 04B〜04E が完全独立 |
+| Phase 2 | **最大13（MVP）** | 02B/C/E/F + 全MVP 03x4 + 全 04x5（02A, 04A先行後） |
+| Phase 2（02A/04A後） | **13** | 02B, 02C, 02E, 02F, 03A〜03D, 04B〜04E が完全独立 |
 | Phase 3 | 1 | UNIT-05のみ |
 
 3名チームでの実用的な最大並行数は **1人あたり4〜5ユニット** を順次担当するイメージ。
@@ -109,7 +110,8 @@ UNIT-01（Foundation）
 
 ### AI Workers担当が遅延した場合
 
-03A〜03Eは全て独立のため、他の担当者が任意のWorkerをPickupできる。Lambda単体なのでコンテキスト取得コストが低い。
+03A〜03DはMVP実装対象で全て独立。他の担当者が任意WorkerをPickupできる。Lambda単体なのでコンテキスト取得コストが低い。
+（03EはPhase 2/MVP外のためMVP開発中はスキップ）
 
 ### Frontend担当が遅延した場合
 
@@ -127,7 +129,7 @@ UNIT-01（Foundation）
 | SQS SlackEventQueue | UNIT-01 | 02B（投入）, 03A（消費） |
 | Amazon SNS | UNIT-01 | 02D（通知送信）, 04B（Service Worker受信） |
 | Step Functions State Machine | UNIT-01（スタブ）| 02D（起動）, 03D（ステート実装） |
-| EventBridge Scheduler | UNIT-01 | 03E（AI-04トリガー） |
+| EventBridge Scheduler | UNIT-01 | 03E（AI-04トリガー・**Phase 2/MVP外**） |
 | AWS KMS | UNIT-01 | 02B（Slack Token暗号化） |
 | IAM ロール | UNIT-01 | 02A〜02F, 03A〜03E |
 

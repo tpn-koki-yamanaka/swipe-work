@@ -1,7 +1,8 @@
 # SwipeWork — コンポーネント依存関係
 
 **作成日**: 2026-05-07  
-**バージョン**: 1.0
+**更新日**: 2026-05-08（v5.1対応）  
+**バージョン**: 2.0
 
 ---
 
@@ -9,7 +10,7 @@
 
 | コンポーネント | 依存先 |
 |---|---|
-| FE-01〜FE-10（Frontend） | API Gateway → Monolithic Lambda |
+| FE-01〜FE-11（Frontend） | API Gateway → Monolithic Lambda |
 | BE-01 AuthController | Cognito |
 | BE-02 TaskController | swipework_tasks |
 | BE-03 SwipeSessionController | SV-02, swipework_swipe_sessions, swipework_tasks |
@@ -89,12 +90,20 @@
 
 ---
 
-### フロー2: 右スワイプ → AI担当 → 実行 → 通知
+### フロー2: タスクタップ → QuestionCardCarousel → SummaryScreen → EXECUTE → AI担当 → 実行 → 通知
 
 ```
 [FE-02 SwipeSessionPage]
-  │ 右スワイプ
-  │ POST /sessions/:id/swipe { direction: 'RIGHT' }
+  │ タスクカードタップ
+  ▼
+[FE-04 QuestionCardCarousel]
+  │ 1問ずつ YES/NO スワイプ
+  │ 採用タグ蓄積
+  │ ALL SET ボタン
+  ▼
+[FE-11 SummaryScreen]
+  │ EXECUTE ボタン
+  │ POST /sessions/:id/execute
   ▼
 [BE-03 SwipeSessionController]
   │ → FE-05 AssignmentSelectorModal 表示
@@ -114,9 +123,9 @@
   │       ├─ Yes → WaitForTaskToken (SNS通知) → ユーザー承認待ち
   │       └─ No  → [AI-03 AITaskExecutorWorker]
   │                    │
-  │                    ├─→ [AD-01 SlackAdapter] (Slack送信)
-  │                    ├─→ [AD-03 GoogleCalendarAdapter]
-  │                    └─→ [AD-04 GoogleDocsAdapter]
+  │                    ├─→ [AD-01 SlackAdapter] (Slack送信 MVP)
+  │                    ├─→ [AD-03 GoogleCalendarAdapter] 【Phase 2 / MVP外】
+  │                    └─→ [AD-04 GoogleDocsAdapter] 【Phase 2 / MVP外】
   │
   └─→ [RecordResult]
           │ DynamoDB: Assignment完了
