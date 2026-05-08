@@ -157,7 +157,7 @@ Phase 3（後続・1ユニット）
 ### UNIT-02A: Auth Core
 **責務**: 認証エントリーポイント・ミドルウェア・ルーター初期化  
 **含むコンポーネント**: BE-01 AuthController, Lambdaルーター/handler, Cognito JWT検証ミドルウェア  
-**完了条件**: `/auth/register`, `/auth/login`, `/auth/logout`が動作。JWTで認証済みエンドポイントへのアクセス制御が機能する。  
+**完了条件**: `/auth/register`, `/auth/login`, `/auth/logout`が動作。JWTで認証済エンドポイントへのアクセス制御が機能する。**`/auth/confirm`（Cognitoメール確認コード検証）が動作する（US-09 シナリオ2対応）**。  
 **注記**: 他の02x系サブユニットが追加するルートの受け皿（router.ts）を確立する。
 
 ---
@@ -165,7 +165,7 @@ Phase 3（後続・1ユニット）
 ### UNIT-02B: Messaging Integration
 **責務**: Slack OAuth・Webhook受信・タスク取り込みサービス  
 **含むコンポーネント**: BE-05 IntegrationController, BE-06 WebhookController, SV-01 TaskIngestionService, AD-01 MessagingPlatformAdapter  
-**完了条件**: Slack OAuthフローが完結。Webhookが即時200 OKを返し、SQSにイベントを投入できる。KMSでBot Tokenを暗号化保存できる。Slackスレッド返信検知（US-12対応）が機能する。監視チャンネル定義（US-14）が保存される。  
+**完了条件**: Slack OAuthフローが完結。Webhookが即時200 OKを返し、SQSにイベントを投入できる。KMSでBot Tokenを暗号化保存できる。Slackスレッド返信検知（US-12対応）が機能する。監視チャンネル定義（US-14）が保存される。**監視対象外チャンネルからのイベントをフィルタリングしタスク取り込みを行わない（US-14 シナリオ4対応）**。重複タスクの自動統合（同一内容の重複排除）が機能する（US-01 シナリオ6対応）。  
 **依存**: UNIT-02A（router/middleware）
 
 ---
@@ -173,7 +173,7 @@ Phase 3（後続・1ユニット）
 ### UNIT-02C: Swipe & Task API
 **責務**: タスクCRUD・スワイプセッション管理  
 **含むコンポーネント**: BE-02 TaskController, BE-03 SwipeSessionController, SV-02 SwipeSessionService  
-**完了条件**: タスク一覧取得・作成（source:'manual'対応）・削除、セッション作成、スワイプ記録のAPIが動作する。questions[]フィールドの保存・取得（US-01/US-02 v5.1対応）が機能する。  
+**完了条件**: タスク一覧取得・作成（source:'manual'対応）・削除、セッション作成、スワイプ記録のAPIが動作する。questions[]フィールドの保存・取得（US-01/US-02 v5.1対応）が機能する。セッション中断（pauseSession）・再開（resumeSession）APIが動作する（US-01 シナリオ5対応）。**SV-02.getOrderedCards()は当日以前に登録された手動タスク（source:'manual'かつ前日以前のcreatedAt）をセッションに含める（US-13 シナリオ1 「習日のスワイプカード」対応）**。  
 **依存**: UNIT-02A（router/middleware）
 
 ---
@@ -181,7 +181,7 @@ Phase 3（後続・1ユニット）
 ### UNIT-02D: Assignment & AI Orchestration
 **責務**: 担当アサイン・AI推奨・Step Functions起動・Slack依頼送信  
 **含むコンポーネント**: BE-04 AssignmentController, SV-03 AssignmentRecommendationService, SV-04 AIExecutionOrchestrator, SV-05 DelegationService, AD-02 BedrockAdapter  
-**完了条件**: アサイン作成・推奨取得APIが動作。Step Functionsが起動できる。BedrockAdapter経由でClaude呼び出しが成功する。  
+**完了条件**: アサイン作成・推奨取得APIが動作。**`GET /assignments`（type/statusフィルター付きアサイン一覧）が動作する（US-04 シナリオ2・5・ US-05 シナリオ3対応）**。Step Functionsが起動できる。BedrockAdapter経由でClaude呼び出しが成功する。`DELETE /assignments/:id/execution`（AI実行中止）・`POST /assignments/:id/retry`（AI再実行）エンドポイントが動作する（US-04 シナリオ2・6対応）。`POST /assignments/:id/approve`（Step Functions waitForTaskToken 承認レスポンス）エンドポイントが動作する（US-04 シナリオ3対応）。`POST/GET /delegations/recipients`（依頼先登録・取得）が動作する（US-06 シナリオ5対応）。  
 **依存**: UNIT-02A, UNIT-02C（タスク・セッション型）
 
 ---
@@ -213,7 +213,7 @@ Phase 3（後続・1ユニット）
 ### UNIT-03B: Task Analysis Worker
 **責務**: Bedrockでタスク内容を分析し要約・分類を生成  
 **含むコンポーネント**: AI-01 TaskAnalysisWorker（`src/workers/task-analysis/handler.ts`）  
-**完了条件**: Step Functions Inputを受け取り、Bedrockを呼び出してsummary/suggestedActionを返す。  
+**完了条件**: Step Functions Inputを受け取り、Bedrockを呼び出してsummary/suggestedActionを返す。**意思決定質問カード配列（questions[]）を生成する。各質問カードにYES次カード・NO時の代替カードを含めて事前生成する（US-01 シナリオ2・3対応）**。  
 **依存**: UNIT-01のみ（IAM, Bedrock）
 
 ---
@@ -229,7 +229,7 @@ Phase 3（後続・1ユニット）
 ### UNIT-03D: Task Executor + Step Functions
 **責務**: Slackメッセージ送信（AI実作業）とStep Functionsステートマシンの完全実装  
 **含むコンポーネント**: AI-03 AITaskExecutorWorker（`src/workers/task-executor/handler.ts`）, Step Functions state machine実装  
-**完了条件**: Step Functionsが全ステート（TaskContextFetch→ApprovalCheck→ExecuteTask→RecordResult→SendNotification）を正しく遷移する。Slackへのメッセージ送信が成功する。  
+**完了条件**: Step Functionsが全ステート（TaskContextFetch→ApprovalCheck→**WaitForApproval（高重要度タスク時: SNS通知送信→waitForTaskToken）**→ExecuteTask→RecordResult→SendNotification）を正しく遷移する。Slackへのメッセージ送信が成功する。**最終失敗時（リトライ上限到達）に`FAILED`ステータスでDynamoDB更新し、当日中のタスクキューへ即時再追加する（US-04 シナリオ6対応）**。  
 **依存**: UNIT-01のみ（Step Fn, IAM, Bedrock, Slack API）
 
 ---
@@ -246,7 +246,7 @@ Phase 3（後続・1ユニット）
 ### UNIT-04A: Auth & Integration UI
 **責務**: ログイン画面・Slack連携設定画面  
 **含むコンポーネント**: FE-01 AuthPage, FE-07 IntegrationSettingsPage  
-**完了条件**: ログイン・新規登録フォームが動作。JWT取得後にLocalStorageに保存。Slack OAuth画面へのリダイレクトが機能。  
+**完了条件**: ログイン・新規登録フォームが動作。JWT取得後LocalStorageに保存。**新規登録後のCognitoメール確認コード入力→`/auth/confirm`呼び出し→ホーム画面遷移のフローが動作する（US-09 シナリオ2対応）**。JWTセッション期限切れ時のログイン画面リダイレクトが機能する（US-09 シナリオ4対応）。Slack OAuth画面へのリダイレクトが機能。PWA Service WorkerのPush通知受信設定が完了し、SNS通知をブラウザ通知として表示できる（US-04 シナリオ3・4・6対応）。Service Workerの通知アクションボタン（「承認」 / 「却下」）のクリックを検知し `POST /assignments/:id/approve` を呼び出す処理が動作する（US-04 シナリオ3対応）。  
 **注記**: 他の04x系サブユニットが共有するAPIクライアント・認証状態管理を確立する先行ユニット（推奨）。
 
 ---
@@ -254,7 +254,7 @@ Phase 3（後続・1ユニット）
 ### UNIT-04B: Swipe Core UI
 **責務**: スワイプセッションのメイン画面・カード表示・質問カード・サマリー  
 **含むコンポーネント**: FE-02 SwipeSessionPage, FE-03 TaskCardComponent, FE-04 QuestionCardCarousel, FE-11 SummaryScreen  
-**完了条件**: タスクカードのスタック表示、左右スワイプジェスチャー、質問カードカルーセル・サマリー画面がMSW Mock上で動作。  
+**完了条件**: タスクカードのスタック表示、左右スワイプジェスチャー、質問カードカルーセル・サマリー画面がMSW Mock上で動作。質問カードの長押し（0.5秒）で音声補足入力モードが起動する（US-02 シナリオ4対応）。**返信由来カードの特別表示（「○○さんからの返信」ラベル・元依頼要約・返信内容要約）がMSW Mock上で動作する（US-12 シナリオ2対応）**。**アプリ再起動時に中断セッションを検知し、`GET /sessions/:sessionId`から残りカードを復元して再開できる（US-01 シナリオ5対応）**。  
 **依存**: UNIT-01（型定義）、UNIT-04Aと並行可能（MSWで代替）
 
 ---
@@ -262,7 +262,7 @@ Phase 3（後続・1ユニット）
 ### UNIT-04C: Assignment & Delegation UI
 **責務**: アサイン選択モーダル・他者依頼文プレビュー  
 **含むコンポーネント**: FE-05 AssignmentSelectorModal, FE-06 DelegationPreviewModal  
-**完了条件**: AI/手動/他者の3択が表示される。AI推奨がハイライト。依頼文プレビュー・編集・Slack送信がMSW Mock上で動作。  
+**完了条件**: AI/手動/他者の3択が表示される。AI推奨がハイライト。高重要度タスク事前承認ダイアログ（承認/却下）が表示・動作する（US-04 シナリオ3対応）。依頼文プレビュー・編集・Slack送信・宛先新規作成フォームがMSW Mock上で動作する（US-06 シナリオ5対応）。  
 **依存**: UNIT-01（型定義）、UNIT-04Aと並行可能（MSWで代替）
 
 ---
@@ -270,16 +270,23 @@ Phase 3（後続・1ユニット）
 ### UNIT-04D: Analytics UI
 **責務**: ノード図・ダッシュボード画面  
 **含むコンポーネント**: FE-08 NodeGraphPage, FE-09 DashboardPage  
-**完了条件**: ノード図表示、ダッシュボードのAI代行率・件数がMSW Mock上で動作。  
+**完了条件**: ノード図表示、ダッシュボードのAI代行率・件数がMSW Mock上で動作。**ノード図のタップ拡大・スクロール操作が動作する（US-07 シナリオ2対応）**。  
 **依存**: UNIT-01（型定義）、UNIT-04Aと並行可能（MSWで代替）
 
 ---
 
 ### UNIT-04E: Task Manager UI
-**責務**: 手動タスク追加・削除画面  
+**責務**: 手動タスク追加・削除 + AIタスクステータス確認 + 手動作業記録  
 **含むコンポーネント**: FE-10 TaskManagerPage  
-**完了条件**: タスク一覧表示、追加フォーム、長押し削除がMSW Mock上で動作。  
-**依存**: UNIT-01（型定義）、UNIT-04Aと並行可能（MSWで代替）
+**完了条件**:
+- AIタスクのステータス（処理中・完了・エラー）がバッジ付きで一覧表示される
+- 処理中タスクに「キャンセル」ボタンが表示され、タップで実行中止APIを呼び出せる
+- 完了タスクの実行結果サマリー（実行内容・完了時刻）が表示される
+- エラータスクに「再実行」ボタンが表示され、タップで再試行APIを呼び出せる
+- 手動タスクの追加フォームと長押し削除がMSW Mock上で動作する
+- 手動アサイン済みタスクの「作業開始」ボタン（ステータス「作業中」・開始時刻記録）が動作する（US-05 シナリオ1対応）
+- 「作業中」タスクの「完了」ボタン（完了時刻記録・リスト除去）が動作する（US-05 シナリオ2対応）  
+**依存**: UNIT-01（型定義）、UNIT-02D（AIExecutionOrchestrator ステータス取得API）、UNIT-02F（AutomationLearningService 作業記録API）、UNIT-04Aと並行可能（MSWで代替）
 
 ---
 

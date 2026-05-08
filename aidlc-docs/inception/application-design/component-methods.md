@@ -17,6 +17,10 @@ login(req: { email: string; password: string }): Promise<{ token: string; expire
 
 // POST /auth/logout
 logout(req: { token: string }): Promise<{ success: boolean }>
+
+// POST /auth/confirm  (US-09 シナリオ2: Cognitoメール確認完了)
+confirmSignUp(req: { email: string; code: string }): Promise<{ success: boolean }>
+// 注: Cognito confirmSignUp APIを呼び出し、メール確認コードを検証。成功時はホーム画面へリダイレクト。
 ```
 
 ---
@@ -64,12 +68,34 @@ createAssignment(
   req: { taskId: string; type: 'AI' | 'MANUAL' | 'OTHER'; delegateTo?: string }
 ): Promise<Assignment>
 
+// GET /assignments?type=AI|MANUAL|OTHER&status=IN_PROGRESS|COMPLETED|FAILED|WORK_IN_PROGRESS  (US-04 シナリオ2・5 ・ US-05 シナリオ3)
+listAssignments(userId: string, filters?: { type?: AssignmentType; status?: AssignmentStatus[] }): Promise<Assignment[]>
+
 // GET /assignments/recommendation/:taskId
 getRecommendation(userId: string, taskId: string): Promise<{
   recommendedType: 'AI' | 'MANUAL' | 'OTHER';
   confidence: number;
   reasons: string[];
 }>
+
+// DELETE /assignments/:id/execution  (US-04 シナリオ2: AI実行中止)
+cancelExecution(userId: string, assignmentId: string): Promise<{ success: boolean }>
+
+// POST /assignments/:id/retry  (US-04 シナリオ6: エラー後再実行)
+retryExecution(userId: string, assignmentId: string): Promise<Assignment>
+
+// POST /assignments/:id/approve  (US-04 シナリオ3: Step Functions waitForTaskToken 承認レスポンス)
+approveExecution(userId: string, assignmentId: string, req: { approved: boolean }): Promise<{ success: boolean }>
+// 注: サーバー側でtaskTokenを取得しSV-04.handleApprovalResponseへ委譲。taskTokenはクライアントに公開しない。
+
+// POST /delegations/recipients  (US-06 シナリオ5: 依頼先新規登録)
+addDelegationRecipient(
+  userId: string,
+  req: { slackUserId: string; displayName: string }
+): Promise<{ recipientId: string }>
+
+// GET /delegations/recipients  (依頼先候補一覧取得)
+listDelegationRecipients(userId: string): Promise<Array<{ slackUserId: string; displayName: string }>>
 ```
 
 ---
@@ -206,6 +232,12 @@ getExecutionStatus(executionArn: string): Promise<ExecutionStatus>
 
 handleApprovalResponse(executionArn: string, taskToken: string, approved: boolean): Promise<void>
 // Step Functions の waitForTaskToken パターンで承認レスポンスを処理
+
+cancelExecution(executionArn: string): Promise<{ success: boolean }>
+// Step Functions 実行を強制中止（US-04 シナリオ2）
+
+retryExecution(assignment: Assignment): Promise<{ executionArn: string }>
+// エラー終了後に新規 Step Functions 実行を起動（US-04 シナリオ6）
 ```
 
 ---
@@ -220,6 +252,12 @@ sendSlackDelegation(draft: DelegationDraft, targetSlackUserId: string): Promise<
   messageTs: string;
   threadTs: string;
 }>
+
+addRecipient(userId: string, recipientData: { slackUserId: string; displayName: string }): Promise<{ recipientId: string }>
+// 依頼先を新規登録（US-06 シナリオ5）
+
+listRecipients(userId: string): Promise<Array<{ slackUserId: string; displayName: string }>>
+// 登録済み依頼先一覧を取得（FE-06 宛先プルダウン用）
 ```
 
 ---

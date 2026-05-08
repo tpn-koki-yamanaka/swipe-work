@@ -83,12 +83,12 @@ SwipeWorkは以下の6レイヤーで構成されるサーバーレスアーキ�
 | FE-02 | SwipeSessionPage | スワイプ仕分けメイン画面 | US-01 |
 | FE-03 | TaskCardComponent | 個別タスクカード表示 | US-01, US-02 |
 | FE-04 | QuestionCardCarousel | 質問カード（1問ずつYES/NOスワイプ） | US-01, US-02 |
-| FE-05 | AssignmentSelectorModal | AI/手動/他者のアサイン選択 | US-03 |
+| FE-05 | AssignmentSelectorModal | AI/手動/他者のアサイン選択 + 高重要度タスク事前承認 | US-03, US-04 |
 | FE-06 | DelegationPreviewModal | 他者依頼文プレビュー・編集・送信 | US-06 |
 | FE-07 | IntegrationSettingsPage | Slack連携設定・拡張機能誘導 | US-14, US-11 |
 | FE-08 | NodeGraphPage | 意思決定ノード図表示 | US-07 |
 | FE-09 | DashboardPage | 貢献度ダッシュボード | US-08 |
-| FE-10 | TaskManagerPage | 手動タスク追加・削除 | US-13 |
+| FE-10 | TaskManagerPage | 手動タスク追加・削除 + AIタスクステータス確認 | US-13, US-04 |
 | FE-11 | SummaryScreen | 採用タグ確認・EXECUTE・アサイン選択 | US-01, US-02, US-03 |
 
 ### LAYER 2: バックエンド API（Monolithic Lambda / TypeScript）

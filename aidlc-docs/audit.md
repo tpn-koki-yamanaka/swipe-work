@@ -198,3 +198,68 @@
 **Context**: INCEPTION PHASE - 全ファイル最終整合完了
 
 ---
+
+## FE-10 / UNIT-04E 設計拡張（AI タスクステータス確認機能追加）
+**Timestamp**: 2026-05-08T03:00:00Z  
+**User Input**: "タスク管理には、いまAIが作業しているタスクはどれか、どれが完了しているのか、が見えるようにしてほしいんだけど、unitやユーザーストーリーに内容は入っていますか"  
+**AI Response**: 調査の結果、US-04 シナリオ2・5（AIタスクステータス確認・実行結果サマリー）はユーザーストーリーに存在するが、FE-10/UNIT-04E の定義には落とし込まれていないことを発見。ユーザーが「A: 設計ドキュメント先行更新」を選択。以下4ファイルを更新。(1)components.md: FE-10 の責務を「手動タスク追加・削除」→「手動タスク追加・削除 + AIタスクステータス確認」に拡張、対応ストーリーに US-04 追加、AIタスクステータスセクション（処理中/完了/エラーバッジ・キャンセル・再実行・実行結果サマリー）を主要機能に追加。(2)application-design.md: FE-10 テーブル行の責務と対応ストーリーを更新。(3)unit-of-work.md: UNIT-04E の責務・完了条件・依存を更新（UNIT-02D 依存追加）。(4)unit-of-work-story-map.md: US-04 の Frontend 列を「UNIT-04C」→「UNIT-04C（アサイン選択）, UNIT-04E（処理状況確認）」に更新、UNIT-04E セクションに US-04 シナリオ2・5 の実装内容を追加、カバレッジ表更新。  
+**Context**: INCEPTION PHASE - FE-10/UNIT-04E 設計拡張完了
+
+---
+
+## 全ユーザーストーリー × UnitOfWork 徹底照合・修正
+**Timestamp**: 2026-05-08T04:00:00Z  
+**User Input**: "モック更新の前に、今一度ユーザストーリーをすべて確認し、unitofworkに入っていない内容がないか徹底的に確認して" → "修正を進めてください。ユーザーストーリーが正です"  
+**AI Response**: 全14ストーリー・46シナリオ × 全18ユニット定義を照合し、12件の漏れを発見・修正。重大5件（US-05 Frontend→UNIT-04E修正・US-04 シナリオ3承認ダイアログ・PWA Push Service Worker・キャンセル/再実行API・依頼先新規作成）＋軽微7件（US-02 シナリオ4音声入力・US-01 シナリオ6重複排除・US-03 シナリオ3学習記録・US-05 シナリオ3起動時バナー・US-07 シナリオ2タップ拡大・US-12 シナリオ2返信由来表示・US-14 シナリオ5解除ボタン）。更新ファイル: components.md（FE-02/03/04/05/06/07/08/10 各主要機能・対応ストーリー追記）、unit-of-work.md（UNIT-02B重複排除・UNIT-02D キャンセル/再実行/依頼先API追加・UNIT-04A PWA Push追加・UNIT-04C承認ダイアログ/宛先作成追加・UNIT-04E 手動作業記録追加）、unit-of-work-story-map.md（US-05 Frontend列・UNIT-02D/04A/04C/04E各セクション・カバレッジ表）、application-design.md（FE-05行）の計4ファイル。  
+**Context**: INCEPTION PHASE - 全ストーリー×ユニット照合・修正完了
+
+---
+
+## 依存関係・APIエンドポイント・データフロー追加更新
+**Timestamp**: 2026-05-08T05:00:00Z  
+**User Input**: "依存関係や他の資料にも更新が必要と思われます。合わせて更新してください"  
+**AI Response**: 12件ギャップ修正に伴う関連ドキュメントを4ファイル更新。unit-of-work-dependency.md にクロストラック依存（UNIT-04E → UNIT-02D/02F）を追記。services.md に4エンドポイント追加（DELETE/POST /assignments/:id/execution|retry、POST/GET /delegations/recipients）。component-methods.md に BE-04（cancelExecution/retryExecution/addDelegationRecipient/listDelegationRecipients）・SV-04（cancelExecution/retryExecution）・SV-05（addRecipient/listRecipients）各メソッドを追加。component-dependency.md にフロー5（AI実行キャンセル/再実行）・フロー6（手動タスク作業開始/完了記録）を追加。  
+**Context**: INCEPTION PHASE - 依存関係・APIドキュメント同期完了
+
+---
+
+## 全ストーリー×ユニット徹底照合（第2回） — 7件ギャップ修正
+**Timestamp**: 2026-05-08T06:00:00Z  
+**User Input**: "もう一度ユーザーストーリーを徹底的にさらい、unitに反映されていないものがないか徹底的に確認してください"  
+**AI Response**: 全14ストーリー・46シナリオをシナリオ単位で照合し、7件のギャップを発見・修正。
+- 🔴G1: US-04 シナリオ3 — 承認レスポンスAPIエンドポイント未定義（`POST /assignments/:id/approve`）→ services.md・component-methods.md(BE-04.approveExecution追加)・unit-of-work.md(UNIT-02D)を更新
+- 🔴G2: US-04 シナリオ3 — Service Worker通知アクションボタン（承認/却下）処理がUNIT-04A完了条件に未記載 → unit-of-work.md・unit-of-work-story-map.md(UNIT-04A)を更新
+- 🟡G3: US-01 シナリオ2・3 — questions[]（意思決定質問カード配列・代替カード）の生成責務がUNIT-03Bに未記載 → unit-of-work.md・unit-of-work-story-map.md(UNIT-03B)を更新
+- 🟡G4: US-02 シナリオ4 — 長押し音声補足入力がUNIT-04B完了条件に未記載 → unit-of-work.md・unit-of-work-story-map.md(UNIT-04B)を更新
+- 🟡G5: US-01 シナリオ5 — セッション中断・再開(pauseSession/resumeSession)がUNIT-02C完了条件に未記載 → unit-of-work.md・unit-of-work-story-map.md(UNIT-02C)を更新
+- ⬜G6: US-09 シナリオ4 — セッション期限切れリダイレクトがUNIT-04A完了条件に未記載 → unit-of-work.md・unit-of-work-story-map.md(UNIT-04A)を更新
+- ⬜G7: US-07 シナリオ2 — タップ拡大・スクロール操作がUNIT-04D完了条件に未記載 → unit-of-work.md・unit-of-work-story-map.md(UNIT-04D)を更新  
+更新ファイル: services.md(1変更)・component-methods.md(1変更)・unit-of-work.md(5変更)・unit-of-work-story-map.md(6変更)  
+**Context**: INCEPTION PHASE - 全ストーリー×ユニット照合（第2回）完了
+
+---
+
+## 全ストーリー×ユニット徹底照合（第3回） — 8件ギャップ修正
+**Timestamp**: 2026-05-08T07:00:00Z  
+**User Input**: "ここまで差があるとなると、まだぬけがある可能性があります、もう一度ユーザーストーリーを徹底的にさらい、unitに反映されていないものがないか徹底的に確認してください"  
+**AI Response**: 全14ストーリー・46シナリオをシナリオ単位で3回目の徹底照合。8件の新規ギャップを発見・修正。
+- 🔴G1: US-09 シナリオ2 — `POST /auth/confirm`（Cognitoメール確認）エンドポイントが services.md・BE-01・UNIT-02A・UNIT-04A に未定義 → 全4ファイルに追加
+- 🔴G2: US-04 シナリオ2・5 / US-05 シナリオ3 — `GET /assignments`（type/statusフィルター付きアサイン一覧）が未定義。FE-10がAI処理タスク一覧を取得できない → services.md・component-methods.md(BE-04.listAssignments)・UNIT-02D 完了条件に追加
+- 🔴G3: US-04 シナリオ3 — UNIT-03D 完了条件の状態遷移リストに `WaitForApproval`（SNS通知・waitForTaskToken）ステートが未記載 → UNIT-03D・unit-of-work-story-map.md(UNIT-03D)を更新
+- 🟡G4: US-01 シナリオ5 — UNIT-04B 完了条件にFrontend側「アプリ再起動時のセッション再開状態復元」が未記載 → UNIT-04B・unit-of-work-story-map.md(UNIT-04B)を更新
+- 🟡G5: US-04 シナリオ6 — UNIT-03D 完了条件に「最終失敗時の即日タスクキュー再追加」が未記載 → UNIT-03D に追加
+- 🟡G6: US-12 シナリオ2 — UNIT-04B 完了条件に「返信由来カードの特別表示」が未記載 → UNIT-04B・unit-of-work-story-map.md(UNIT-04B)を更新
+- 🟡G7: US-13 シナリオ1 — UNIT-02C 完了条件に「手動タスクの翌日スワイプスケジューリングロジック（SV-02.getOrderedCards()の日付判定）」が未記載 → UNIT-02C・unit-of-work-story-map.md(UNIT-02C)を更新
+- ⬜G8: US-14 シナリオ4 — UNIT-02B 完了条件に「未監視チャンネルからのSlackイベントフィルタリングロジック」が未記載 → UNIT-02B・unit-of-work-story-map.md(UNIT-02B)を更新  
+更新ファイル: services.md(2変更)・component-methods.md(2変更)・unit-of-work.md(7変更)・unit-of-work-story-map.md(7変更)  
+**Context**: INCEPTION PHASE - 全ストーリー×ユニット照合（第3回）完了
+
+---
+
+## unit-of-work-dependency.md 最新化
+**Timestamp**: 2026-05-08T07:30:00Z  
+**User Input**: "了解です。では依存関係についても最新化されているか確認して下し"  
+**AI Response**: unit-of-work-dependency.md を全変更内容と照合し、4件のズレを修正。D1: クロストラック依存テーブルに UNIT-04A → UNIT-02D（Service Worker approve API呼び出し）を追加。D2: UNIT-04B → UNIT-02C（セッション再開時GET /sessions/:sessionId）を追加。D3: UNIT-04E → UNIT-02D の説明を `GET /assignments` 一覧取得を含む内容に更新。D4: AWSリソース依存テーブルのAmazon SNS使用ユニット `04B` → `04A`（PWA Push受信はUNIT-04Aで設定）を修正。依存関係ダイアグラムにも UNIT-04B/04A の統合時注記を追記。バージョン 4.0 → 5.0 に更新。  
+**Context**: INCEPTION PHASE - unit-of-work-dependency.md 最新化完了
+
+---

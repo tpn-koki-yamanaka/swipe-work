@@ -208,6 +208,72 @@
 
 ---
 
+### フロー5: AI実行キャンセル / 再実行（US-04 シナリオ2・6）
+
+```
+[FE-10 TaskManagerPage]
+  │ 処理中タスクの「キャンセル」ボタンタップ
+  │ DELETE /assignments/:id/execution
+  ▼
+[BE-04 AssignmentController]
+  │ SV-04.cancelExecution(executionArn)
+  ▼
+[SV-04 AIExecutionOrchestrator]
+  │ Step Functions StopExecution API
+  ▼
+[Step Functions: 実行中止]
+  │
+  ▼
+[swipework_assignments: status=CANCELLED 更新]
+  │
+  ▼
+[FE-10: バッジ「キャンセル済み」に更新]
+
+（エラー終了後の再実行）
+[FE-10 TaskManagerPage]
+  │ エラータスクの「再実行」ボタンタップ
+  │ POST /assignments/:id/retry
+  ▼
+[BE-04 AssignmentController]
+  │ SV-04.retryExecution(assignment)
+  ▼
+[SV-04 AIExecutionOrchestrator]
+  │ Step Functions StartExecution（新規実行ARN）
+  ▼
+[Step Functions: AI Task Execution Workflow（再実行）]
+  │
+  └─→ 通常実行フロー（フロー2）と同一
+```
+
+---
+
+### フロー6: 手動タスク作業開始 / 完了記録（US-05 シナリオ1・2）
+
+```
+[FE-10 TaskManagerPage]
+  │ 手動アサイン済みタスクの「作業開始」ボタンタップ
+  │ POST /operation-logs { type: 'WORK_START', assignmentId }
+  ▼
+[BE-09 OperationLogController]
+  │ DynamoDB Write（開始時刻）
+  ▼
+[swipework_operation_logs]
+  │
+  ▼
+[FE-10: ステータス「作業中」・開始時刻表示に更新]
+
+  │ 「完了」ボタンタップ
+  │ POST /operation-logs { type: 'WORK_COMPLETE', assignmentId }
+  ▼
+[BE-09 OperationLogController]
+  │ DynamoDB Write（完了時刻）
+  │ SV-06.processOperationLog() → パターン抽出
+  ▼
+[FE-10: タスクをリストから除去 / タイムライン記録]
+```
+
+---
+
 ## AWSアーキテクチャ コンポーネントマップ
 
 ```

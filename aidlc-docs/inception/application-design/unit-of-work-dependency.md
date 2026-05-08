@@ -1,8 +1,8 @@
 # SwipeWork — ユニット依存関係
 
 **作成日**: 2026-05-07  
-**更新日**: 2026-05-08（v5.1対応）  
-**バージョン**: 4.0（UNIT-03E Phase2除外・並行数修正）
+**更新日**: 2026-05-08（v5.1対応・クロストラック依存追加）  
+**バージョン**: 5.0（クロストラック依存整備・AWSリソース表修正）
 
 ---
 
@@ -24,10 +24,11 @@ UNIT-01（Foundation）
   │
   ├── Frontend Track ────────────────────────────────
   │   UNIT-04A（Auth & Integration UI）← 先行推奨
-  │     ├── UNIT-04B（Swipe Core UI）
+  │     ├── UNIT-04B（Swipe Core UI）← 統合時は UNIT-02C 完了が必要（セッション再開）
   │     ├── UNIT-04C（Assignment & Delegation UI）
   │     ├── UNIT-04D（Analytics UI）
-  │     └── UNIT-04E（Task Manager UI）
+  │     └── UNIT-04E（Task Manager UI）← 統合時は UNIT-02D/02F 完了が必要
+  │   ※ UNIT-04A も統合時は UNIT-02D 完了が必要（Service Worker → approve API）
   │
   └── UNIT-05（Browser Extension）← UNIT-02F完了後
 ```
@@ -72,8 +73,21 @@ UNIT-01（Foundation）
 | **04D** | ✅ | — | — | — | — | — |
 | **04E** | ✅ | — | — | — | — | — |
 
-> Frontendは全ユニットがMSW Mockで独立動作するため、04A〜04Eは全て並行可能。  
-> 04A（APIクライアント・認証state管理の基盤）を先行させると他の04xの開発がスムーズになるため推奨するが、必須ではない。
+> Frontendは全ユニットがMSW Mockで独立動作するため、04A〜04Eは**開発フェーズでは**全て並行可能。  
+> 04A（APIクライアント・認証state管理の基盤）を先行させると他の04xの開発がスムーズになるため推奨するが、必須ではない。  
+> **例外**: UNIT-04E は実際のAPI統合（キャンセル/再実行・手動作業記録）に UNIT-02D および UNIT-02F の完了が必要。開発中は MSW Mock で代替可能。
+
+### クロストラック依存（Frontend → Backend）
+
+| Frontend ユニット | 必要 Backend ユニット | 統合内容 |
+|---|---|---|
+| UNIT-04A | UNIT-02D | Service Worker通知アクション（「承認」/「却下」）が `POST /assignments/:id/approve` を呼び出す（US-04 シナリオ3） |
+| UNIT-04B | UNIT-02C | セッション再開時に `GET /sessions/:sessionId` から残りカードを復元（US-01 シナリオ5） |
+| UNIT-04E | UNIT-02D | `GET /assignments`（AI処理タスク一覧）・`DELETE /assignments/:id/execution`（キャンセル）・`POST /assignments/:id/retry`（再実行）API |
+| UNIT-04E | UNIT-02F | 手動作業記録 API（作業開始・完了タイムスタンプ保存） |
+
+> 開発フェーズは MSW Mock で代替可能。統合テスト（Build and Test フェーズ）では上記 Backend ユニットの完了が前提。
+> なお UNIT-04A は Service Worker から直接 API を呼ぶため、統合テスト時に UNIT-02D の完了が必須。
 
 ### Phase 3
 
@@ -127,7 +141,7 @@ UNIT-01（Foundation）
 | API Gateway HTTP API | UNIT-01 | 02A（ルート実装開始） |
 | Amazon Cognito User Pool | UNIT-01 | 02A（認証実装）, UNIT-05（JWT） |
 | SQS SlackEventQueue | UNIT-01 | 02B（投入）, 03A（消費） |
-| Amazon SNS | UNIT-01 | 02D（通知送信）, 04B（Service Worker受信） |
+| Amazon SNS | UNIT-01 | 02D（通知送信）, 04A（Service Worker受信・承認アクション） |
 | Step Functions State Machine | UNIT-01（スタブ）| 02D（起動）, 03D（ステート実装） |
 | EventBridge Scheduler | UNIT-01 | 03E（AI-04トリガー・**Phase 2/MVP外**） |
 | AWS KMS | UNIT-01 | 02B（Slack Token暗号化） |

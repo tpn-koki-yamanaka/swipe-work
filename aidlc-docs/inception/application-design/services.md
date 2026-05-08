@@ -32,6 +32,7 @@ SwipeWorkのサービス層は以下の3グループで構成される:
 POST   /auth/register          → AuthController.register
 POST   /auth/login             → AuthController.login
 POST   /auth/logout            → AuthController.logout
+POST   /auth/confirm           → AuthController.confirmSignUp
 
 GET    /tasks                  → TaskController.listTasks
 POST   /tasks                  → TaskController.createTask
@@ -42,7 +43,14 @@ GET    /sessions/:sessionId    → SwipeSessionController.getSession
 POST   /sessions/:sessionId/swipe → SwipeSessionController.recordSwipe
 
 POST   /assignments            → AssignmentController.createAssignment
+GET    /assignments            → AssignmentController.listAssignments
 GET    /assignments/recommendation/:taskId → AssignmentController.getRecommendation
+DELETE /assignments/:id/execution → AssignmentController.cancelExecution
+POST   /assignments/:id/retry  → AssignmentController.retryExecution
+POST   /assignments/:id/approve → AssignmentController.approveExecution
+
+POST   /delegations/recipients → AssignmentController.addDelegationRecipient
+GET    /delegations/recipients → AssignmentController.listDelegationRecipients
 
 POST   /integrations/slack/oauth   → IntegrationController.handleSlackOAuth
 PUT    /integrations/slack/channels → IntegrationController.updateSlackChannels
