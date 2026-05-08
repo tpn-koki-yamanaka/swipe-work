@@ -182,7 +182,8 @@
 | ドキュメント | パス |
 |---|---|
 | ペルソナ定義 | `aidlc-docs/inception/personas.md` |
-| ユーザーストーリー | `aidlc-docs/inception/user-stories.md` |
+| ユーザーストーリー（サマリー） | `aidlc-docs/inception/user-stories.md` |
+| ユーザーストーリー（詳細版） | `aidlc-docs/inception/user-stories/stories.md` |
 
 ---
 
